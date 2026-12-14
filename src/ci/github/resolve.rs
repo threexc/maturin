@@ -121,12 +121,13 @@ pub(crate) fn resolve_platform_targets(
             .map(|target| ((*target).to_string(), None))
             .collect(),
     };
+    let native_from = target_entries.len();
     if let Some(extra_runners) = platform_config.and_then(|config| config.extra_runner.as_ref()) {
         target_entries.extend(extra_runners.iter().map(|t| (t.arch.clone(), Some(t))));
     }
 
     let mut resolved = Vec::with_capacity(target_entries.len());
-    for (arch, per_target) in target_entries {
+    for (index, (arch, per_target)) in target_entries.into_iter().enumerate() {
         let python_arch = platform.default_python_arch(&arch);
 
         let pt = |field: fn(&CIConfigOverrides) -> &Option<String>| {
@@ -154,6 +155,7 @@ pub(crate) fn resolve_platform_targets(
                 pl(|o| &o.args),
                 github_config.and_then(|config| config.args.as_deref()),
             ),
+            native: index >= native_from && pt(|o| &o.runner).is_some(),
         });
     }
 
